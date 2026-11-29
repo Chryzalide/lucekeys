@@ -1,0 +1,26 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "app_config.c"
+        "led_driver.c"
+        "wifi_manager.c"
+        "http_ws_server.c"
+        "ota_manager.c"
+        "core/gpio_safety.c"
+        "core/led_power_limiter.c"
+        "core/led_mapping.c"
+        "core/ws_protocol.c"
+    INCLUDE_DIRS
+        "."
+        "core"
+    REQUIRES
+        nvs_flash
+        esp_wifi
+        esp_netif
+        esp_event
+        esp_http_server
+        app_update
+        esp_timer
+        json
+        esp_psram
+)

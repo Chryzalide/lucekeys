@@ -1,0 +1,24 @@
+menu "LuceKeys Configuration"
+
+    config LUCEKEYS_DEFAULT_DATA_PIN
+        int "Broche GPIO DATA WS2812B par défaut (4, 5 ou 18 uniquement)"
+        default 4
+        range 4 18
+        help
+            Invariant H1 : Seules GPIO 4, 5 et 18 sont autorisées pour le ruban LED.
+
+    config LUCEKEYS_STATUS_GPIO
+        int "Broche LED RGB embarquée ESP32-S3-DevKitC-1 (48 ou 38)"
+        default 48
+        help
+            GPIO 48 sur DevKitC-1 v1.0, GPIO 38 sur v1.1/clones.
+
+    config LUCEKEYS_DEFAULT_HOSTNAME
+        string "Hostname mDNS par défaut (sans .local)"
+        default "piano-startone"
+
+    config LUCEKEYS_AP_SSID_PREFIX
+        string "Préfixe SSID du portail captif Wi-Fi"
+        default "LuceKeys-Setup"
+
+endmenu

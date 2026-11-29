@@ -1,0 +1,16 @@
+.git
+.github
+node_modules
+**/node_modules
+**/dist
+**/coverage
+firmware
+services
+docs
+deploy
+assets/*.mp3
+assets/*.wav
+*.log
+.env
+.env.*
+!.env.example

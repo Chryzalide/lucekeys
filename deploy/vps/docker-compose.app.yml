@@ -1,0 +1,19 @@
+services:
+  lucekeys-app:
+    image: ghcr.io/chryzalide/lucekeys-web:latest
+    container_name: lucekeys-app
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:size=16m
+      - /var/run:size=4m
+      - /tmp:size=8m
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    networks:
+      - aopilot-public
+
+networks:
+  aopilot-public:
+    external: true

@@ -1,0 +1,109 @@
+name: Release & Publish Images
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version de release (ex: 0.2.0)'
+        required: false
+        default: '0.2.0'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish-web-image:
+    name: Build & Push PWA Image (GHCR)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/chryzalide/lucekeys-web
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  build-firmware-release:
+    name: Build ESP32-S3 Firmware & ESP Web Tools Manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run C11 host tests
+        run: bash firmware/esp32s3/scripts/test-host.sh
+
+      - name: Build ESP32-S3 firmware (ESP-IDF v5.4.1)
+        run: bash firmware/esp32s3/scripts/build-docker.sh
+
+      - name: Prepare release artifacts (OTA + ESP Web Tools)
+        run: |
+          mkdir -p dist-release
+          cp firmware/esp32s3/build/lucekeys.bin dist-release/lucekeys.bin
+          cp firmware/esp32s3/build/lucekeys_merged.bin dist-release/lucekeys_merged.bin
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "${VERSION}" ] || [ "${GITHUB_REF_NAME}" = "main" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          fi
+          cat <<EOF > dist-release/manifest.json
+          {
+            "name": "LuceKeys",
+            "version": "${VERSION}",
+            "new_install_prompt_erase": true,
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [
+                  {
+                    "path": "lucekeys_merged.bin",
+                    "offset": 0
+                  }
+                ]
+              }
+            ]
+          }
+          EOF
+          (cd dist-release && sha256sum lucekeys.bin lucekeys_merged.bin manifest.json > SHA256SUMS.txt)
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lucekeys-firmware-release
+          path: dist-release/
+
+      - name: Create GitHub Release (on tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist-release/lucekeys.bin
+            dist-release/lucekeys_merged.bin
+            dist-release/manifest.json
+            dist-release/SHA256SUMS.txt
+          generate_release_notes: true

@@ -1,0 +1,24 @@
+{
+  "name": "@lucekeys/music-core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lucekeys/shared-protocol": "workspace:*",
+    "@tonejs/midi": "^2.0.28",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3"
+  }
+}

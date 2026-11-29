@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --brand-accent: #22d3ee;
+  accent-color: var(--brand-accent);
+  scrollbar-color: #475569 #0f172a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: #0b0e14;
+}
+
+/* Support natif <dialog> modal sans bloquer le scroll via overflow:hidden sur body */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(4, 7, 13, 0.76);
+  backdrop-filter: blur(4px);
+}
+
+/* Indicateur de focus clavier visible à fort contraste (>= 3:1) */
+:where(a:any-link, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+/* Utilitaire accessible canonique pour régions aria-live */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Fallback barres de défilement pour anciens moteurs sans scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  .custom-scroll::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .custom-scroll::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 9999px;
+  }
+  .custom-scroll::-webkit-scrollbar-track {
+    background: #0f172a;
+  }
+}

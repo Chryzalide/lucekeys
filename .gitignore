@@ -1,0 +1,45 @@
+# Dependencies & Node / Web
+node_modules/
+.pnpm-store/
+dist/
+build/
+.vite/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Python (services/converter)
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+*.onnx
+*.pt
+*.pth
+*.ckpt
+
+# Firmware / ESP32-S3
+.pio/
+firmware/esp32s3/build/
+firmware/esp32s3/managed_components/
+firmware/esp32s3/sdkconfig
+sdkconfig.old
+managed_components/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

@@ -1,0 +1,31 @@
+{
+  "name": "lucekeys",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Open-source LED-guided piano learning system (ESP32-S3 + PWA)",
+  "homepage": "https://lucekeys.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chryzalide/lucekeys.git"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @lucekeys/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.15.0",
+    "eslint": "^10.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vitest": "^5.1.1"
+  }
+}
