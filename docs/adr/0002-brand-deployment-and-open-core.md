@@ -30,11 +30,15 @@ Suite à la validation du MVP matériel en local (`Startone MK-300` + `ESP32-S3-
 ### 2.3 Topologie de déploiement sur le VPS Ubuntu 24.04 LTS existant
 L'audit du VPS montre une architecture saine et homogène :
 - Reverse-proxy frontal unique **`aopilot-proxy-nginx-1`** (`nginx:alpine`, ports `80`/`443`), configurations dans `/opt/aopilot-proxy/conf.d/`, challenge ACME dans `/var/www/certbot`, certificats Let's Encrypt dans `/etc/letsencrypt/live/<domaine>/`, et réseau Docker externe **`aopilot-public`**.
-- **Règles d'intégration sans régression :**
+- **État validé en production (`2026-12-05`) :** `https://app.lucekeys.com` est en ligne en HTTPS sur le VPS (`51.91.159.180`, certificat Let's Encrypt `CN=app.lucekeys.com`, `HTTP/2 200`).
+- **Règles d'intégration et de durcissement sans régression :**
   1. Ne modifier aucun vhost existant ni aucune règle d'authentification existante.
   2. Déployer `app.lucekeys.com` dans un conteneur statique dédié **`lucekeys-app`** (`nginx:1.27-alpine`, ~45 Mo, `read_only`, `mem_limit: 64m`, sans port hôte exposé), relié au réseau `aopilot-public`.
-  3. **Économie disque (81 % utilisés sur `/dev/sda1`) :** ne jamais compiler Node.js ou `espressif/idf` sur le VPS ; construire l'image Docker dans **GitHub Actions** et pousser sur **GHCR**.
-  4. **En-têtes PWA & LNA :** ne jamais injecter `Content-Security-Policy: upgrade-insecure-requests` sur `app.lucekeys.com` pour ne pas casser `ws://192.168.x.x/ws` et `http://piano-startone.local` depuis Chrome Android.
+  3. **Vitrine dédiée `lucekeys.com` (`Chryzalide/lucekeys-site`) :** déployer la vitrine directement (sans redirection temporaire) dans son conteneur statique dédié avec un vhost séparé `/opt/aopilot-proxy/conf.d/lucekeys-site.conf` et son propre certificat Let's Encrypt `/etc/letsencrypt/live/lucekeys.com/` couvrant `lucekeys.com` et `www.lucekeys.com`. Sur `/flash`, conserver `Permissions-Policy: serial=(self)` pour **ESP Web Tools** (WebSerial).
+  4. **Durcissement catch-all anti-fuite SSL :** suite au constat de fallback SNI vers un autre vhost du même serveur (`datadosomething.com`) tant que `lucekeys.com` n'avait pas encore de bloc SSL, ajouter `/opt/aopilot-proxy/conf.d/00-default-reject.conf` (`listen 443 ssl default_server;` + `ssl_reject_handshake on;`, après vérification qu'aucun autre `.conf` ne déclare déjà `default_server` sur `443`) pour rejeter proprement tout domaine non configuré.
+  5. **Cohérence IPv4 / IPv6 :** si des enregistrements DNS `AAAA` existent chez le registrar, écouter explicitement sur `listen [::]:80;` et `listen [::]:443 ssl;` sur les vhosts LuceKeys (ou retirer les `AAAA`).
+  6. **Économie disque (81 % utilisés sur `/dev/sda1`) :** ne jamais compiler Node.js ou `espressif/idf` sur le VPS ; construire les images Docker dans **GitHub Actions** et pousser sur **GHCR**.
+  7. **En-têtes PWA, LNA & Micro :** ne jamais injecter `Content-Security-Policy: upgrade-insecure-requests` sur `app.lucekeys.com` pour ne pas casser `ws://192.168.x.x/ws` et `http://piano-startone.local` depuis Chrome Android, et autoriser `Permissions-Policy: midi=(self), serial=(self), microphone=(self)` en préparation du Mode 3 Micro ([ADR 0003](0003-acoustic-piano-mic-mode.md)).
 
 ### 2.4 Temps réel local vs Synchronisation Cloud asynchrone
 - **Temps réel clavier ↔ tablette ↔ ESP32 (toujours 100 % local, même avec SaaS) :**

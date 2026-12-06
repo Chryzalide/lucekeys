@@ -1,17 +1,18 @@
 # PRD.md — Spécifications Produit : `LuceKeys`
 
-**Version :** 1.0  
-**Statut :** Fondateur (Pré-Phase 1)  
-**Portée :** Matériel sans soudure (×2 pianos) + Firmware ESP32-S3 + Application Web PWA + Pipeline multi-formats  
+**Version :** 1.1  
+**Statut :** Actif (Phases 1–2 validées, PWA `app.lucekeys.com` en ligne)  
+**Portée :** Matériel sans soudure (×2 pianos + extension piano acoustique) + Firmware ESP32-S3 + Application Web PWA + Pipeline multi-formats  
 
 ---
 
 ## 1. Vision et proposition de valeur
 
 ### 1.1 Objectif du produit
-Créer un système complet, open-source et évolutif d'apprentissage guidé du piano par **ruban LED adressable WS2812B (144 LEDs/m)** couplé à une **application web moderne (PWA)**, destiné à équiper deux pianos hétérogènes :
+Créer un système complet, open-source et évolutif d'apprentissage guidé du piano par **ruban LED adressable WS2812B (144 LEDs/m)** couplé à une **application web moderne (PWA)**, destiné initialement à équiper deux pianos numériques hétérogènes, et extensible aux **pianos acoustiques non électroniques** via détection audio par microphone :
 1. **Un clavier maître/arrangeur 61 touches (`Startone MK-300`)** utilisé par le créateur du projet.
 2. **Un piano numérique meuble 88 touches (`Yamaha Arius YDP-131 / YDP-213`)** utilisé par sa mère.
+3. **Tout piano acoustique (droit ou à queue) ou clavier sans port MIDI** (ex. en cours de piano ou sur iPadOS/iOS via Safari) grâce au futur **Mode 3 Micro Acoustique** ([ADR 0003](adr/0003-acoustic-piano-mic-mode.md)).
 
 ### 1.2 Pourquoi dépasser les solutions commerciales fermées ?
 Les solutions commerciales ou kits propriétaires fermés souffrent de quatre limitations majeures auxquelles `LuceKeys` répond nativement :
@@ -21,7 +22,7 @@ Les solutions commerciales ou kits propriétaires fermés souffrent de quatre li
 | **Dépendance exclusive aux fichiers `.mid`** souvent rares, payants ou mal séparés entre les mains | **Import multi-formats universel :** MIDI/Kar, partitions **MusicXML / `.mxl`**, **ABC**, et **audio (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`)** transcrits automatiquement par IA en notes piano avec séparation Main Droite / Main Gauche |
 | **Incompatibilité sur claviers < 88 touches** (notes basses/aiguës absentes) | **Algorithme *Smart Fit* non-destructif :** adaptation intelligente (transposition d'octave globale ou repli d'octave localisé) pour rendre 100 % des morceaux jouables sur le Startone 61 touches sans altérer le fichier original pour le Yamaha 88 touches |
 | **Logiciel lourd ou mobile payant** peu adapté à un débutant sur pupitre | **Web App responsive double-niveau :** un **Mode Zen** épuré pensé pour une prise en main immédiate sur tablette/smartphone au pupitre, et un **Mode Studio** complet pour l'import, la calibration et l'administration |
-| **Boîtiers verrouillés difficiles à maintenir à distance** | **Architecture ouverte bi-mode + OTA Wi-Fi :** fonctionnement garanti sans soudure (Mode 1 WebMIDI Bridge & Mode 2 USB-MIDI Host) et mises à jour sans fil du piano de la mère |
+| **Boîtiers verrouillés difficiles à maintenir à distance** | **Architecture ouverte multi-modes + OTA Wi-Fi :** fonctionnement garanti sans soudure (Mode 1 WebMIDI Bridge, Mode 2 USB-MIDI Host, et futur Mode 3 Micro Acoustique sans câble MIDI) et mises à jour sans fil du piano de la mère |
 
 ---
 
@@ -74,6 +75,7 @@ Les solutions commerciales ou kits propriétaires fermés souffrent de quatre li
 - **CU-06 — Jeu libre réactif (*Mode Artist*) :** Sans morceau lancé, chaque touche enfoncée sur le piano allume instantanément les LEDs sous la touche selon un thème visuel choisi (intensité proportionnelle à la vélocité, traînée de fondu douce, arc-en-ciel, ou surbrillance des notes d'une gamme sélectionnée comme Do majeur / Mi mineur).
 - **CU-07 — Assistant de calibration visuelle en 2 clics :** Lors de la première installation d'un ruban (ou après un déplacement), j'ouvre l'assistant. L'app allume une LED repère modifiable par glissière/boutons `+/-` jusqu'à ce qu'elle soit exactement centrée sur la **1re touche** (`led_start`), puis sur la **dernière touche** (`led_end`). L'app calcule automatiquement l'orientation et la table géométrique des 61 ou 88 touches et sauvegarde le profil sur l'ESP32.
 - **CU-08 — Maintenance et mise à jour OTA à distance :** Après amélioration du firmware sur mon PC, je téléverse le nouveau binaire vers l'ESP32 du Yamaha Arius via Wi-Fi (`OTA`) depuis l'interface d'administration avec rollback automatique garanti en cas d'anomalie.
+- **CU-09 — Pratique sur piano acoustique (non électronique) via micro :** En cours de piano ou sur un piano droit/à queue dépourvu de port MIDI, je pose le smartphone ou la tablette (Android ou iPad Safari) sur le pupitre. En mode **Wait-for-me** ou **Play-along**, le micro détecte les notes et accords joués (avec ou sans ruban LED amovible posé au-dessus du clavier), sans connexion physique au piano.
 
 ---
 
@@ -120,9 +122,13 @@ Les solutions commerciales ou kits propriétaires fermés souffrent de quatre li
   - Étape 1 : Positionner la LED allumée sur le centre de la 1re touche (`led_start`).
   - Étape 2 : Positionner la LED allumée sur le centre de la dernière touche (`led_end`), déduction automatique du sens (`normal` / `inversé`) et calcul géométrique flottant touche→LEDs.
   - Option avancée : micro-décalage manuel par octave/note si la géométrie d'un clavier varie légèrement, réglage luminosité max (bornée à ≤ 50 % matériellement).
-- **EF-HW-03 (Transports transparents) :** Support du **Mode 0 (Simulateur)**, **Mode 1 (WebMIDI Bridge → WebSocket LED)** et **Mode 2 (ESP32 USB-MIDI Host ↔ WebSocket)** avec détection de déconnexion et reconnexion automatique.
+- **EF-HW-03 (Transports transparents) :** Support du **Mode 0 (Simulateur)**, **Mode 1 (WebMIDI Bridge → WebSocket LED)**, **Mode 2 (ESP32 USB-MIDI Host ↔ WebSocket)** et du futur **Mode 3 (Micro Piano Acoustique)** avec détection de déconnexion et reconnexion automatique.
 - **EF-HW-04 (Administration OTA & Diagnostic) :** Depuis le Mode Studio, affichage de l'état de l'ESP32 (RSSI Wi-Fi, version firmware, estimation courant mA en direct, statut USB-MIDI Host), téléversement OTA sans fil et redémarrage sécurisé.
 - **EF-HW-05 (Interopérabilité future) :** Compatibilité prévue sur l'ESP32-S3 avec **BLE-MIDI** et **rtpMIDI** pour piloter le ruban depuis Synthesia ou d'autres applications tierces.
+- **EF-HW-06 (Détection micro pour piano acoustique — voir [ADR 0003](adr/0003-acoustic-piano-mic-mode.md)) :**
+  - **Niveau 1 (Phase 3) :** Détecteur DSP guidé par la partition (*score-informed*) en `AudioWorklet` vérifiant les `expectedNotes` en *Wait-for-me* et *Play-along*, avec `getUserMedia` brut (AEC/NS/AGC désactivés), auto-mute du synthé local (casque optionnel), tolérance d'accordage `±35 cents` / calibration rapide `A4` (`440–442 Hz`) et tolérance aux bruits ambiants/résonances dans `PracticeEngine`.
+  - **Niveau 2 (Phase 5) :** Détection polyphonique temps réel par modèle IA streaming (ONNX/WASM/WebGPU dérivé de `Basic Pitch`) ouvrant le *Mode Libre* et la détection de fausses notes arbitraires.
+  - **Pose matérielle acoustique :** le ruban LED + ESP32-S3 étant indépendant du MIDI, prévoir une fixation amovible non abrasive (feutrine/silicone sans colle permanente) sur les pianos acoustiques vernis.
 
 ### 5.6 `EF-LIB` — Bibliothèque personnelle et progression
 - **EF-LIB-01 (Stockage local persistant) :** Sauvegarde automatique des morceaux importés/convertis dans le navigateur (`IndexedDB`), avec export/import de sauvegarde `.json` pour transférer facilement des morceaux préparés sur PC vers la tablette de ma mère.
@@ -136,13 +142,14 @@ Les solutions commerciales ou kits propriétaires fermés souffrent de quatre li
 | Catégorie | Exigence mesurable |
 | :--- | :--- |
 | **Latence LED** | `< 15 ms` entre pression de touche et mise à jour LED en Mode 2 (local ESP32) ; `< 20 ms` en Mode 1 (WebMIDI → Wi-Fi LAN WebSocket `TCP_NODELAY`). |
+| **Latence détection micro (Mode 3)** | `40–80 ms` en Niveau 1 (DSP `AudioWorklet` guidé par la partition, Phase 3) ; `100–200 ms` en Niveau 2 (IA polyphonique streaming, Phase 5). |
 | **Synchronisation A/V** | Dérive/gigue visuelle cascade vs horloge WebAudio `< 10 ms`. |
 | **Performance UI** | `60 FPS` stables dans le visualiseur Canvas sur tablette milieu de gamme (Android/iPad) sans saccades ni fuite mémoire. |
 | **Sécurité électrique 5V** | Consommation ruban plafonnée logiciellement par le firmware (`850 mA` défaut, `1000 mA` max dur), **0 reboot / brownout** sur un glissando complet de 176 LEDs. |
 | **Fiabilité OTA** | Double partition + rollback automatique < 15 s si échec de boot post-OTA ; aucune perte de configuration Wi-Fi ou calibration LED. |
 | **Fonctionnement hors-ligne** | L'application Web (PWA) doit rester 100 % opérationnelle sur le réseau local domestique **sans connexion Internet** (pour la bibliothèque locale, les imports symboliques, l'apprentissage et le pilotage LED). |
 | **Ergonomie Mode Zen** | Cibles tactiles `>= 48 × 48 px`, contraste WCAG AA minimum en mode sombre (adapté à un piano peu éclairé ou à la pénombre du soir), zéro modale technique intrusive pendant la pratique. |
-| **Compatibilité navigateurs** | Chromium/Chrome/Edge Desktop & Android (WebMIDI natif + WebSocket), Safari iPadOS/iOS (mode Simulateur + Mode 2 WebSocket ESP32 Host). |
+| **Compatibilité navigateurs** | Chromium/Chrome/Edge Desktop & Android (WebMIDI natif + WebSocket), Safari iPadOS/iOS (Simulateur + Mode 3 Micro `getUserMedia` HTTPS dès la Phase 3 + Mode 2 WebSocket ESP32 Host en Phase 4). |
 
 ---
 

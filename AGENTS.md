@@ -2,7 +2,7 @@
 
 Ce document définit les règles impératives, les contraintes matérielles non négociables et les conventions de développement applicables à l'ensemble du dépôt **`lucekeys`** (**LuceKeys** — développeurs humains et agents IA).
 
-> **État actuel du dépôt :** **Phase 2 implémentée et validée sur matériel (Startone MK-300 + `ESP32-S3-DevKitC-V1.0 N16R8`)** — Monorepo TypeScript complet (`shared-protocol`, `music-core`, `apps/web` PWA avec Simulateur LED, WebMIDI, client WebSocket `Esp32LedSink` avec `targetAddressSpace: 'local'`, calibration 2 clics et OTA) et firmware `ESP-IDF v5.4.1` (`firmware/esp32s3`) compilé/flashé via Docker avec ruban `WS2812B` fonctionnel en direct depuis le PC. Pack déploiement VPS (`app.lucekeys.com`) et CI/CD GitHub (`Chryzalide/lucekeys`) prêts. Tout développement doit respecter strictement les invariants ci-dessous et la politique de licences permissives ([ADR 0001](docs/adr/0001-tech-stack.md) et [ADR 0002](docs/adr/0002-brand-deployment-and-open-core.md)).
+> **État actuel du dépôt :** **Phase 2 implémentée et validée sur matériel (Startone MK-300 + `ESP32-S3-DevKitC-V1.0 N16R8`)** et **PWA `https://app.lucekeys.com` déployée en HTTPS sur VPS** — Monorepo TypeScript complet (`shared-protocol`, `music-core`, `apps/web` PWA avec Simulateur LED, WebMIDI, client WebSocket `Esp32LedSink` avec `targetAddressSpace: 'local'`, calibration 2 clics et OTA) et firmware `ESP-IDF v5.4.1` (`firmware/esp32s3`) compilé/flashé via Docker avec ruban `WS2812B` fonctionnel en direct depuis le PC. Prochain chantier prioritaire : vitrine `lucekeys.com` (`Chryzalide/lucekeys-site`) + durcissement proxy VPS ([ADR 0002](docs/adr/0002-brand-deployment-and-open-core.md)), suivi de la Phase 3 incluant le **Mode 3 Micro Piano Acoustique** ([ADR 0003](docs/adr/0003-acoustic-piano-mic-mode.md)). Tout développement doit respecter strictement les invariants ci-dessous et la politique de licences permissives ([ADR 0001](docs/adr/0001-tech-stack.md), [ADR 0002](docs/adr/0002-brand-deployment-and-open-core.md) et [ADR 0003](docs/adr/0003-acoustic-piano-mic-mode.md)).
 
 ---
 
@@ -85,12 +85,13 @@ Le boîtier du Yamaha Arius est installé chez la mère du créateur et doit pou
 - **Validation & Rollback automatique (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`) :** Tout nouveau firmware flashé en OTA doit s'auto-valider (`esp_ota_mark_app_valid_cancel_rollback()`) uniquement après connexion Wi-Fi réussie et initialisation saine du driver LED + serveur HTTP (sous 15 s). En cas d'échec ou de *bootloop*, le bootloader bascule automatiquement sur l'image précédente fonctionnelle.
 - **Rétrocompatibilité NVS/JSON :** Tout champ ajouté à `HardwareProfile` en NVS/LittleFS doit avoir une valeur par défaut sûre afin qu'une mise à jour OTA n'efface jamais la calibration du piano ni les identifiants Wi-Fi existants.
 
-### Règle H4 — Support obligatoire des transports multi-modes (Simulateur, Mode 1, Mode 2)
+### Règle H4 — Support obligatoire des transports multi-modes (Simulateur, Mode 1, Mode 2, Mode 3 Micro)
 
 Toute fonctionnalité d'apprentissage de la Web App (`apps/web`) doit rester **indépendante du transport matériel** et passer exclusivement par les interfaces abstraites `IMidiTransport` et `ILedSink` :
 - **Mode 0 (Simulateur pur) :** Fonctionne sans aucun matériel ni adaptateur MIDI (clavier virtuel + simulateur ruban LED 122/176 LEDs).
 - **Mode 1 (WebMIDI Bridge) :** Piano branché en USB-C sur PC/Tablette → WebMIDI navigateur → trames WebSocket binaires vers l'ESP32-S3 (prioritaire Phases 1–2, zéro dépendance à l'alimentation `VBUS` du port USB-OTG).
 - **Mode 2 (ESP32-S3 USB-MIDI Host autonome) :** Piano branché sur le port `USB OTG` de l'ESP32-S3 → allumage LED local + relais WebSocket bidirectionnel vers la Web App (indispensable pour tablettes/iPad dépourvus de WebMIDI).
+- **Mode 3 (Micro Piano Acoustique, Phase 3+) :** Capture audio navigateur via `AcousticMicTransport` implémentant `IMidiTransport` (`AudioWorklet` DSP *score-informed* en V1 puis IA polyphonique en V2, voir [ADR 0003](docs/adr/0003-acoustic-piano-mic-mode.md)) — permet l'apprentissage sur tout piano acoustique (non électronique) ainsi que sur Safari iOS/iPadOS sans câble MIDI.
 
 ---
 

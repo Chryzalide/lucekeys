@@ -24,6 +24,7 @@ Conçu dès le départ pour équiper **deux pianos différents sans aucune soudu
 | [**ROADMAP.md**](docs/ROADMAP.md) | Plan incrémental en 5 phases testables (Web App + Simulateur LED fonctionnels dès la Phase 1) |
 | [**ADR 0001**](docs/adr/0001-tech-stack.md) | Choix technologiques, politique zéro GPL/LGPL et contraintes Android LNA |
 | [**ADR 0002**](docs/adr/0002-brand-deployment-and-open-core.md) | Identité **LuceKeys** (`lucekeys.com`), topologie 3 dépôts Open Core, déploiement VPS et futur Cloud |
+| [**ADR 0003**](docs/adr/0003-acoustic-piano-mic-mode.md) | Compatibilité piano acoustique via micro (`AudioWorklet` DSP guidé partition V1, IA temps réel V2, garde-fous audio/UX) |
 
 ---
 
@@ -49,7 +50,7 @@ lucekeys/
     └── demo-songs/             # Morceaux libres de droits et séquences de test
 ```
 
-> **Statut actuel :** **Phases 1 & 2 opérationnelles et validées sur matériel** (`Startone MK-300` + `ESP32-S3-DevKitC-V1.0 N16R8` + ruban `WS2812B` piloté en Wi-Fi depuis le PC).
+> **Statut actuel :** **Phases 1 & 2 opérationnelles et validées sur matériel** (`Startone MK-300` + `ESP32-S3-DevKitC-V1.0 N16R8` + ruban `WS2812B` piloté en Wi-Fi depuis le PC) et **PWA [`https://app.lucekeys.com`](https://app.lucekeys.com) en ligne en HTTPS**. Prochain chantier prioritaire : **vitrine [`https://lucekeys.com`](https://lucekeys.com) (`Chryzalide/lucekeys-site`) + flasher 1-clic + durcissement SSL VPS**, suivi de la Phase 3 (Audio IA → MIDI + **Mode Micro Piano Acoustique V1**).
 >
 > **Démarrage rapide :**
 > - **Web App PWA :** `pnpm install && pnpm dev` (tests & build : `pnpm test && pnpm typecheck && pnpm lint && pnpm build`)

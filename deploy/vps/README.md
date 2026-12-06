@@ -83,3 +83,28 @@ Puis sur **tablette Android (Chrome)** :
 2. Brancher le `Startone MK-300` en USB-C (Mode 1 WebMIDI) → vérifier la détection MIDI.
 3. Aller dans **Réglages → ESP32 & OTA**, saisir `piano-startone.local` (ou l'IP locale du boîtier), cliquer **Connecter LEDs** et accepter la permission Chrome **Accès au réseau local / Appareils à proximité**.
 4. Finaliser la calibration 2 clics et tester une mise à jour OTA Wi-Fi avec `lucekeys.bin`.
+
+---
+
+## 5. Durcissement recommandé (`aopilot-proxy-nginx-1`) & Vitrine `lucekeys.com`
+
+1. **Empêcher toute fuite SSL inter-domaines (catch-all `default_server`) :**
+   Si un domaine ou sous-domaine pointe vers l'IP du VPS sans bloc `listen 443 ssl` correspondant, Nginx bascule par défaut sur le premier vhost SSL configuré (ex. `datadosomething.com`). Avant d'ajouter un vhost catch-all, vérifier qu'aucun fichier existant ne déclare déjà `default_server` sur `443` :
+   ```bash
+   docker exec aopilot-proxy-nginx-1 nginx -T | grep default_server
+   ```
+   Puis ajouter `/opt/aopilot-proxy/conf.d/00-default-reject.conf` :
+   ```nginx
+   server {
+       listen 443 ssl default_server;
+       listen [::]:443 ssl default_server;
+       ssl_reject_handshake on;
+   }
+   ```
+   *(N'ajouter `listen [::]:443 ssl default_server;` que si IPv6 est activé sur le conteneur/hôte.)*
+
+2. **Cohérence IPv4 / IPv6 (`A` vs `AAAA`) :**
+   Si des enregistrements DNS `AAAA` existent chez le registrar pour `app.lucekeys.com` ou `lucekeys.com`, ajouter explicitement `listen [::]:80;` et `listen [::]:443 ssl;` dans les vhosts LuceKeys afin d'éviter qu'un client IPv6 ne retombe sur un autre vhost.
+
+3. **Vitrine `lucekeys.com` & `www.lucekeys.com` :**
+   Plutôt qu'une redirection temporaire vers `app.lucekeys.com`, `lucekeys.com` et `www.lucekeys.com` sont gérés directement par le chantier vitrine **`Chryzalide/lucekeys-site`** (vhost séparé `/opt/aopilot-proxy/conf.d/lucekeys-site.conf`, certificat Let's Encrypt dédié `/etc/letsencrypt/live/lucekeys.com/`, et `Permissions-Policy: serial=(self)` sur `/flash` pour ESP Web Tools).

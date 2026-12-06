@@ -58,14 +58,14 @@ flowchart LR
 
 ---
 
-## 2. Architecture bi-mode transparente (Mode 0, Mode 1, Mode 2)
+## 2. Architecture multi-modes transparente (Mode 0, Mode 1, Mode 2, Mode 3 Micro)
 
-Pour garantir un démarrage rapide dès la Phase 1 et contourner avec souplesse la problématique matérielle du `5V VBUS` sur le port USB-OTG (détaillée dans [HARDWARE.md](HARDWARE.md)), le logiciel repose sur deux interfaces abstraites côté Web App :
+Pour garantir un démarrage rapide dès la Phase 1 et contourner avec souplesse la problématique matérielle du `5V VBUS` sur le port USB-OTG (détaillée dans [HARDWARE.md](HARDWARE.md)) ainsi que l'absence de MIDI sur les pianos acoustiques ou Safari iOS, le logiciel repose sur deux interfaces abstraites côté Web App :
 
-- **`IMidiTransport`** : émet un flux normalisé `{ type: 'noteOn' | 'noteOff' | 'cc', note, velocity, channel, timestampMs }`, quelle que soit la source.
+- **`IMidiTransport`** : émet un flux normalisé `{ type: 'noteOn' | 'noteOff' | 'cc', note, velocity, channel, timestampMs }`, quelle que soit la source (y compris le futur **`AcousticMicTransport`** pour piano acoustique via micro, détaillé dans [ADR 0003](adr/0003-acoustic-piano-mic-mode.md)).
 - **`ILedSink`** : consomme l'état des notes actives ou des frames RGB cibles et les diffuse vers la sortie active.
 
-### 2.1 Comparatif des trois modes d'exécution
+### 2.1 Comparatif des modes d'exécution
 
 ```mermaid
 sequenceDiagram
@@ -91,12 +91,17 @@ sequenceDiagram
     Engine-->>Bridge: 0x03 NOTE_STATE_EVENT (guide du morceau) -> Core 1
 ```
 
-| Critère | Mode 0 (Simulateur) | Mode 1 (WebMIDI Bridge) | Mode 2 (ESP32 USB-MIDI Host) |
-| :--- | :--- | :--- | :--- |
-| **Matériel requis** | Aucun (PC/navigateur seul) | Piano + câble USB-C sur PC/Android + ESP32 sur Wi-Fi | Piano branché directement sur le port `USB OTG` de l'ESP32 |
-| **Risque VBUS OTG** | Nul | Nul (le PC/tablette alimente l'interface MIDI) | Géré par câble Y OTG ou pontet `USB_OTG` |
-| **Compatibilité iPad / iOS** | Oui (tactile) | Non (Safari iOS ne supporte pas WebMIDI) | **Oui** (tout passe par WebSocket vers l'ESP32) |
-| **Jeu libre sans tablette** | Non | Non (nécessite navigateur ouvert) | **Oui** (l'ESP32 pilote les LEDs en totale autonomie) |
+- **Mode 3 (Micro Piano Acoustique — `AcousticMicTransport`, voir [ADR 0003](adr/0003-acoustic-piano-mic-mode.md)) :**
+  - **Niveau 1 (Phase 3) :** `AudioWorklet` DSP *score-informed* (FFT/CQT + *spectral flux* + harmoniques vérifiant les `expectedNotes` du `PracticeEngine`, `40–80 ms`).
+  - **Niveau 2 (Phase 5) :** inférence polyphonique streaming ONNX/WASM/WebGPU dérivée de `Basic Pitch` (`Apache-2.0`, `100–200 ms`) pour le *Mode Libre* et les fausses notes arbitraires.
+  - **Garde-fous obligatoires :** `getUserMedia` brut (`echoCancellation: false`, `noiseSuppression: false`, `autoGainControl: false`), anti-auto-écoute via coupure automatique du synthé local (`audioMuted = true`, casque optionnel), tolérance d'accordage `±35 cents` / calibration `A4` (`440–442 Hz`) et tolérance anti-faux-positifs (voix/résonances) dans `PracticeEngine`.
+
+| Critère | Mode 0 (Simulateur) | Mode 1 (WebMIDI Bridge) | Mode 2 (ESP32 USB-MIDI Host) | Mode 3 (Micro Acoustique) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Matériel requis** | Aucun (PC/navigateur seul) | Piano MIDI + câble USB-C sur PC/Android + ESP32 sur Wi-Fi | Piano MIDI branché sur le port `USB OTG` de l'ESP32 | Aucun câble MIDI (piano acoustique ou numérique + micro navigateur ; ruban LED ESP32 optionnel) |
+| **Risque VBUS OTG** | Nul | Nul (le PC/tablette alimente l'interface MIDI) | Géré par câble Y OTG ou pontet `USB_OTG` | Nul |
+| **Compatibilité iPad / iOS** | Oui (tactile) | Non (Safari iOS ne supporte pas WebMIDI) | **Oui** (tout passe par WebSocket vers l'ESP32) | **Oui** (`getUserMedia` HTTPS sur Safari iOS/iPadOS, Phase 3+) |
+| **Jeu libre sans tablette** | Non | Non (nécessite navigateur ouvert) | **Oui** (l'ESP32 pilote les LEDs en totale autonomie) | Non (nécessite navigateur ouvert) |
 
 ---
 
@@ -307,4 +312,5 @@ flowchart TB
 | **Audio Web** | **WebAudio API + `smplr`** + synthé WebAudio fallback intégré | MIT | Tone.js pur | `smplr` (`SplendidGrandPiano`) assure un piano acoustique réaliste dès le chargement avec repli synthé polyphonique local 100 % hors-ligne. |
 | **Parsers Symboliques** | `@tonejs/midi` + `fflate` + `fast-xml-parser` + parseur ABC pur TS | **MIT** | `webmscore`/`libmscore` (GPLv3), `abcjs` (DOM) | Base 100 % MIT compatible open-source ET commercialisation, testable en Node pur sans DOM dans `music-core`. |
 | **Transcription Audio → MIDI** | **Hybride :** `@spotify/basic-pitch` (WebWorker) + **`services/converter`** (`Demucs` + `piano_transcription_inference`) | Apache-2.0 / MIT | Rippers Spotify/YouTube (illégaux) | Zéro serveur pour courts extraits piano solo ; option haute fidélité sur PC/serveur pour MP3 complets multi-instruments. |
+| **Détection Micro Acoustique (Phase 3/5)** | `AudioWorklet` DSP *score-informed* (Niveau 1) + streaming ONNX/`Basic Pitch` (Niveau 2) | **MIT / Apache-2.0** | Détecteur monophonique YIN pur, librairies GPL | Gère accords 2 mains et Safari iOS/iPadOS (`40–80 ms` en Niveau 1) sans modèle lourd ni dépendance copyleft. |
 | **Firmware ESP32-S3** | **`ESP-IDF v5.x` pur (`idf.py`)** + `espressif/led_strip` (`with_dma = true`) + `esp_http_server` | **Apache-2.0** | PlatformIO + Arduino-ESP32 (`LGPL-2.1`), `NeoPixelBus` (`LGPL-3.0`), `pioarduino` | Zéro contrainte LGPL pour distribution commerciale, pilote RMT+DMA natif anti-scintillement Wi-Fi, OTA rollback & TinyUSB officiels. |
