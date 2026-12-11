@@ -2,7 +2,7 @@
 
 Système open-source complet d'apprentissage du piano guidé par ruban LED adressable (`WS2812B` + `ESP32-S3-DevKitC-1 N16R8`) et application Web PWA moderne (`https://app.lucekeys.com`) avec import multi-formats (MIDI, MusicXML, ABC et transcription IA Audio → MIDI).
 
-- **Site & Guide DIY + Flasher 1-clic (à venir) :** [`https://lucekeys.com`](https://lucekeys.com)
+- **Site, Guide DIY & Flasher 1-clic :** [`https://lucekeys.com`](https://lucekeys.com)
 - **Application PWA :** [`https://app.lucekeys.com`](https://app.lucekeys.com)
 - **Dépôt Open-Source :** [`https://github.com/Chryzalide/lucekeys`](https://github.com/Chryzalide/lucekeys)
 - **Soutenir le projet :** [`https://ko-fi.com/souryan`](https://ko-fi.com/souryan)
@@ -50,7 +50,7 @@ lucekeys/
     └── demo-songs/             # Morceaux libres de droits et séquences de test
 ```
 
-> **Statut actuel :** **Phases 1 & 2 opérationnelles et validées sur matériel** (`Startone MK-300` + `ESP32-S3-DevKitC-V1.0 N16R8` + ruban `WS2812B` piloté en Wi-Fi depuis le PC) et **PWA [`https://app.lucekeys.com`](https://app.lucekeys.com) en ligne en HTTPS**. Prochain chantier prioritaire : **vitrine [`https://lucekeys.com`](https://lucekeys.com) (`Chryzalide/lucekeys-site`) + flasher 1-clic + durcissement SSL VPS**, suivi de la Phase 3 (Audio IA → MIDI + **Mode Micro Piano Acoustique V1**).
+> **Statut actuel :** **Phases 1 & 2, Chantier 2.5 et Mode 3 Micro Piano Acoustique V1 (`v0.3.0`) en ligne en production** (`Startone MK-300` + `ESP32-S3-DevKitC-V1.0 N16R8` + ruban `WS2812B` validés en Wi-Fi, PWA [`https://app.lucekeys.com`](https://app.lucekeys.com) en HTTPS avec Mode 3 Micro V1, et vitrine [`https://lucekeys.com`](https://lucekeys.com) + `/guide` + `/flash` + durcissement SSL `00-default-reject.conf` déployés sur le VPS). Prochaines étapes : suite de la **Phase 3** (Audio IA → MIDI + Bibliothèque IndexedDB enrichie) et **Phase 4** (Mode 2 USB-OTG autonome + déploiement Yamaha Arius).
 >
 > **Démarrage rapide :**
 > - **Web App PWA :** `pnpm install && pnpm dev` (tests & build : `pnpm test && pnpm typecheck && pnpm lint && pnpm build`)

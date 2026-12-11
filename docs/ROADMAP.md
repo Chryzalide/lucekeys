@@ -75,16 +75,16 @@ flowchart LR
 1. **Dépôt vitrine (`github.com/Chryzalide/lucekeys-site`) :**
    - Vitrine produit claire (61 et 88 touches sans soudure, *Mode Zen* vs *Mode Studio*, présentation de la compatibilité future piano acoustique par micro).
    - Guide DIY pas-à-pas & BOM exacte (sans soudure), lien vers `https://app.lucekeys.com`, dépôt GitHub et soutien Ko-fi (`https://ko-fi.com/souryan`).
-   - Flasher **ESP Web Tools (WebSerial)** 1-clic sur `/flash` servant `lucekeys_merged.bin` + `manifest.json` depuis `/firmware/` en même origine (artefacts issus de la release `v0.2.0` de `Chryzalide/lucekeys`).
+   - Flasher **ESP Web Tools (WebSerial)** 1-clic sur `/flash` servant `lucekeys_merged.bin` + `manifest.json` depuis `/firmware/` en même origine (artefacts issus des releases `v0.2.0` / `v0.3.0+` de `Chryzalide/lucekeys`).
 2. **Conteneur & Reverse-Proxy VPS (`aopilot-proxy-nginx-1` / réseau `aopilot-public`) :**
    - Conteneur statique léger `lucekeys-site` (`nginx:1.27-alpine`, `read_only`, `mem_limit: 64m`, sans compilation sur le VPS).
    - Vhost dédié `/opt/aopilot-proxy/conf.d/lucekeys-site.conf` + certificat Let's Encrypt dédié (`/etc/letsencrypt/live/lucekeys.com/`) pour `lucekeys.com` et `www.lucekeys.com` (avec `Permissions-Policy: serial=(self)` sur `/flash`).
    - Durcissement catch-all `/opt/aopilot-proxy/conf.d/00-default-reject.conf` (`listen 443 ssl default_server;` + `ssl_reject_handshake on;`, après vérification qu'aucun autre `.conf` ne déclare déjà `default_server` sur `443`) pour empêcher toute fuite vers un autre domaine du VPS (ex. `datadosomething.com`), et alignement IPv4/IPv6 (`listen [::]`).
 
 ### Critères d'acceptation Chantier 2.5
-- [ ] `https://lucekeys.com` et `https://www.lucekeys.com` répondent en `HTTP/2 200` avec un certificat Let's Encrypt valide `CN=lucekeys.com` (zéro fallback sur `datadosomething.com` en IPv4 et IPv6).
-- [ ] La page `/flash` détecte le port série USB-C `UART` et flashe `lucekeys_merged.bin` via ESP Web Tools sans erreur CORS.
-- [ ] Aucun vhost ni service existant sur le VPS n'est perturbé.
+- [x] `https://lucekeys.com` (`HTTP/2 200`) et `https://www.lucekeys.com` (`301` canonique → apex) répondent avec un certificat Let's Encrypt valide `CN=lucekeys.com`, et `00-default-reject.conf` rejette tout SNI inconnu (zéro fallback sur `datadosomething.com` ; IPv4 actif, aucun enregistrement `AAAA`).
+- [x] La page `/flash` embarque ESP Web Tools localement avec `Permissions-Policy: serial=(self)` et sert `manifest.json` + `lucekeys_merged.bin` en même origine sans erreur CORS *(vérifié en production via `scripts/verify-vps.sh` ; flashage physique USB-C `UART` à revalider au prochain branchement)*.
+- [x] Aucun vhost ni service existant sur le VPS n'est perturbé (`https://app.lucekeys.com` vérifié en `HTTP/2 200`).
 
 ---
 

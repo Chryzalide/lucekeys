@@ -24,13 +24,13 @@ Suite à la validation du MVP matériel en local (`Startone MK-300` + `ESP32-S3-
 | Dépôt | Visibilité & Licence | Contenu & Responsabilité | Cible de déploiement |
 | :--- | :--- | :--- | :--- |
 | **`Chryzalide/lucekeys`** | **Public** — `MIT` (web/core) + `Apache-2.0` (firmware) | Monorepo cœur : `packages/shared-protocol`, `packages/music-core`, `apps/web` (PWA 100 % client-side), `firmware/esp32s3`, `services/converter`, `docs/`, `deploy/vps/` | `ghcr.io/chryzalide/lucekeys-web` → **`https://app.lucekeys.com`** + GitHub Releases (`lucekeys.bin`, `lucekeys_merged.bin`, `manifest.json`) |
-| **`Chryzalide/lucekeys-site`** | **Séparé** *(Privé ou Public)* | Vitrine marketing, BOM & liens matériel, bouton Ko-fi (`https://ko-fi.com/souryan`), documentation DIY et flasher **ESP Web Tools** 1-clic (`/flash` + `/firmware/` servis en même origine pour éviter tout blocage CORS) | Conteneur statique léger → **`https://lucekeys.com`** (+ `www`) |
+| **`Chryzalide/lucekeys-site`** | **Public** — `MIT` | Vitrine marketing, BOM & liens matériel, bouton Ko-fi (`https://ko-fi.com/souryan`), documentation DIY et flasher **ESP Web Tools** 1-clic (`/flash` + `/firmware/` servis en même origine pour éviter tout blocage CORS) | Conteneur statique léger → **`https://lucekeys.com`** (+ `www`) |
 | **`Chryzalide/lucekeys-cloud`** | **Privé** — Propriétaire | Futur backend mini-SaaS : comptes utilisateurs, synchro cloud PC ↔ tablette Android, espace famille, file de transcription IA serveur, facturation. Consomme `@lucekeys/shared-protocol` et `@lucekeys/music-core` | Stack Docker isolée → **`https://api.lucekeys.com`** |
 
 ### 2.3 Topologie de déploiement sur le VPS Ubuntu 24.04 LTS existant
 L'audit du VPS montre une architecture saine et homogène :
 - Reverse-proxy frontal unique **`aopilot-proxy-nginx-1`** (`nginx:alpine`, ports `80`/`443`), configurations dans `/opt/aopilot-proxy/conf.d/`, challenge ACME dans `/var/www/certbot`, certificats Let's Encrypt dans `/etc/letsencrypt/live/<domaine>/`, et réseau Docker externe **`aopilot-public`**.
-- **État validé en production (`2026-12-05`) :** `https://app.lucekeys.com` est en ligne en HTTPS sur le VPS (`51.91.159.180`, certificat Let's Encrypt `CN=app.lucekeys.com`, `HTTP/2 200`).
+- **État validé en production (`2026-12-05` / `2026-12-06`) :** `https://app.lucekeys.com` (`CN=app.lucekeys.com`, `HTTP/2 200`) et `https://lucekeys.com` (`CN=lucekeys.com`, `HTTP/2 200`, redirection `301` depuis `www.lucekeys.com`, durcissement catch-all `00-default-reject.conf` actif rejetant tout SNI inconnu avec zéro fallback vers `datadosomething.com`) sont en ligne en HTTPS sur le VPS (`51.91.159.180`).
 - **Règles d'intégration et de durcissement sans régression :**
   1. Ne modifier aucun vhost existant ni aucune règle d'authentification existante.
   2. Déployer `app.lucekeys.com` dans un conteneur statique dédié **`lucekeys-app`** (`nginx:1.27-alpine`, ~45 Mo, `read_only`, `mem_limit: 64m`, sans port hôte exposé), relié au réseau `aopilot-public`.
