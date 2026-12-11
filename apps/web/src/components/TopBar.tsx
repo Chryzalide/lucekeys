@@ -1,13 +1,22 @@
-import { FileMusic, Lock, LockOpen, Settings, Sparkles, Usb, Wifi, WifiOff } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { FileMusic, Lock, LockOpen, Mic, MicOff, Settings, Sparkles, Usb, Wifi, WifiOff } from 'lucide-react';
+import { sharedAcousticMicTransport } from '../midi/acousticMicTransport.js';
+import { toggleAcousticMicSession } from '../midi/micSession.js';
 import { selectActiveProfile, selectActiveSong, useAppStore } from '../store/useAppStore.js';
 
 interface TopBarProps {
   onOpenLibrary: () => void;
   onOpenSettings: () => void;
+  onOpenMicSettings: () => void;
   onOpenEsp32Settings: () => void;
 }
 
-export function TopBar({ onOpenLibrary, onOpenSettings, onOpenEsp32Settings }: TopBarProps) {
+export function TopBar({
+  onOpenLibrary,
+  onOpenSettings,
+  onOpenMicSettings,
+  onOpenEsp32Settings,
+}: TopBarProps) {
   const profiles = useAppStore((s) => s.profiles);
   const activeProfile = useAppStore(selectActiveProfile);
   const activeSong = useAppStore(selectActiveSong);
@@ -17,12 +26,40 @@ export function TopBar({ onOpenLibrary, onOpenSettings, onOpenEsp32Settings }: T
   const midiInputs = useAppStore((s) => s.midiInputs);
   const esp32ConnectionState = useAppStore((s) => s.esp32ConnectionState);
   const esp32RttMs = useAppStore((s) => s.esp32RttMs);
+  const micState = useAppStore((s) => s.micState);
+  const micError = useAppStore((s) => s.micError);
+  const micReferenceA4Hz = useAppStore((s) => s.micReferenceA4Hz);
   const selectProfile = useAppStore((s) => s.selectProfile);
   const setUiMode = useAppStore((s) => s.setUiMode);
   const setZenLocked = useAppStore((s) => s.setZenLocked);
 
+  const vuBarRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    if (micState !== 'active') {
+      if (vuBarRef.current) {
+        vuBarRef.current.style.transform = 'scaleX(0)';
+      }
+      return;
+    }
+    return sharedAcousticMicTransport.onTelemetry((t) => {
+      if (vuBarRef.current) {
+        const clamped = Math.max(0.05, Math.min(1, t.inputLevel));
+        vuBarRef.current.style.transform = `scaleX(${clamped.toFixed(3)})`;
+      }
+    });
+  }, [micState]);
+
   const isZen = uiMode === 'zen';
   const isLockedZen = isZen && zenLocked;
+
+  const handleMicButtonClick = () => {
+    if (micState === 'error' && !isLockedZen) {
+      onOpenMicSettings();
+      return;
+    }
+    void toggleAcousticMicSession();
+  };
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-[#0f1520] px-4 py-2.5">
@@ -69,6 +106,52 @@ export function TopBar({ onOpenLibrary, onOpenSettings, onOpenEsp32Settings }: T
         >
           <FileMusic className="h-4 w-4" aria-hidden="true" />
           <span>Morceaux</span>
+        </button>
+
+        {/* Bouton Mode 3 Micro Piano Acoustique (toujours accessible en Studio & Zen) */}
+        <button
+          type="button"
+          aria-pressed={micState === 'active'}
+          onClick={handleMicButtonClick}
+          title={
+            micState === 'error'
+              ? micError ?? 'Erreur micro — ouvrir les réglages micro'
+              : micState === 'active'
+                ? 'Couper le micro piano acoustique'
+                : 'Activer le micro pour jouer sur un piano acoustique'
+          }
+          className={`relative inline-flex min-h-[48px] items-center gap-2 overflow-hidden rounded-xl px-3.5 py-2 text-xs font-semibold ring-1 transition ${
+            micState === 'active'
+              ? 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/50 hover:bg-emerald-500/30'
+              : micState === 'starting'
+                ? 'bg-amber-500/15 text-amber-200 ring-amber-400/40'
+                : micState === 'error'
+                  ? 'bg-rose-500/20 text-rose-200 ring-rose-400/50 hover:bg-rose-500/30'
+                  : 'bg-slate-800/80 text-slate-200 ring-slate-700 hover:bg-slate-800'
+          }`}
+        >
+          {micState === 'active' && (
+            <span
+              ref={vuBarRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left bg-emerald-400/80 transition-transform duration-75"
+              style={{ transform: 'scaleX(0)' }}
+            />
+          )}
+          {micState === 'error' ? (
+            <MicOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
+          )}
+          <span>
+            {micState === 'active'
+              ? `Micro • ${micReferenceA4Hz} Hz`
+              : micState === 'starting'
+                ? 'Micro…'
+                : micState === 'error'
+                  ? 'Micro (erreur)'
+                  : 'Micro piano'}
+          </span>
         </button>
 
         {/* Pastille WebMIDI */}

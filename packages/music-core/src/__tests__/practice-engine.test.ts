@@ -71,4 +71,26 @@ describe('PracticeEngine (Wait-for-me, Play-along, Mains séparées, Boucle A-B)
     expect(res.loopWrapped).toBe(true);
     expect(res.currentTimeMs).toBe(500);
   });
+
+  it('ne pénalise pas les notes parasites en acousticMode et expose expected + lookahead', () => {
+    const song = DEMO_SONGS.find((s) => s.id === 'demo-au-clair-de-la-lune')!;
+    const view = applySmartFit(song, PRESET_STARTONE_MK300);
+
+    const engine = new PracticeEngine();
+    engine.loadSong(view);
+    engine.updateConfig({ mode: 'wait-for-me', handFilter: 'R', acousticMode: true });
+    engine.setPlaying(true);
+
+    engine.step(40);
+    const mon1 = engine.getMonitoringNotes();
+    expect(mon1.expected).toEqual([60]);
+    expect(mon1.lookahead).toEqual([]); // C4 suivant est déjà égal à 60 (exclu de lookahead)
+
+    // Bruit parasite (note hors partition) -> ignoré sans incrémenter misses
+    const noiseRes = engine.handleUserNoteOn(61, 90);
+    expect(noiseRes.wrong).toBe(false);
+    expect(noiseRes.matched).toBe(false);
+    expect(engine.getStats().misses).toBe(0);
+    expect(engine.getStats().wrongNotesActive).toEqual([]);
+  });
 });

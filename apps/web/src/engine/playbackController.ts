@@ -8,6 +8,7 @@ import {
   type RgbColor,
 } from '@lucekeys/shared-protocol';
 import { sharedAudioEngine } from '../audio/pianoAudio.js';
+import { sharedAcousticMicTransport } from '../midi/acousticMicTransport.js';
 import { sharedWebMidiTransport } from '../midi/webMidiTransport.js';
 import type { FreeEffectMode } from '../store/useAppStore.js';
 import {
@@ -99,6 +100,7 @@ export class PlaybackController {
       mode: state.practiceMode,
       handFilter: state.handFilter,
       tempoPct: state.tempoPct,
+      acousticMode: state.micState === 'active',
       loopEnabled: state.loopEnabled,
       loopStartMs: state.loopStartMs,
       loopEndMs: state.loopEndMs,
@@ -216,6 +218,12 @@ export class PlaybackController {
 
     const step = this.engine.step(dtMs);
     this.lastStepResult = step;
+
+    if (state.micState === 'active') {
+      const monitoring = this.engine.getMonitoringNotes();
+      sharedAcousticMicTransport.setExpectedNotes(monitoring.expected, monitoring.lookahead);
+      sharedAcousticMicTransport.setFreeMode(state.practiceMode === 'free');
+    }
 
     // Déclenchement audio des notes de la partition (ou de l'autre main en Wait-for-me)
     for (const trig of step.playbackTriggers) {

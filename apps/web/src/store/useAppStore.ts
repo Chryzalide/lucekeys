@@ -7,15 +7,18 @@ import {
   type PracticeStats,
   type SmartFitMode,
 } from '@lucekeys/music-core';
+import type {
+  AcousticMicState,
+  ColorPaletteId,
+  Esp32Status,
+  HardwareProfile,
+  MidiDeviceInfo,
+  SongDocument,
+  UiMode,
+} from '@lucekeys/shared-protocol';
 import {
   DEFAULT_HARDWARE_PROFILES,
   HARD_MAX_BRIGHTNESS_PCT,
-  type ColorPaletteId,
-  type Esp32Status,
-  type HardwareProfile,
-  type MidiDeviceInfo,
-  type SongDocument,
-  type UiMode,
 } from '@lucekeys/shared-protocol';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -58,6 +61,9 @@ export interface AppState {
   audioMuted: boolean;
   midiOutEnabled: boolean;
   simulatedBrightnessPct: number;
+  micReferenceA4Hz: number;
+  micSensitivity: number;
+  micSelectedDeviceId: string | null;
 
   // État temps réel lecture / boucle A-B
   isPlaying: boolean;
@@ -87,6 +93,11 @@ export interface AppState {
   esp32Error: string | null;
   esp32Status: Esp32Status | null;
   esp32AutoConnect: boolean;
+
+  // État Mode 3 Micro Piano Acoustique
+  micState: AcousticMicState;
+  micError: string | null;
+  micAutoMutedAudio: boolean;
 
   // Actions
   bootstrap: () => Promise<void>;
@@ -143,6 +154,16 @@ export interface AppState {
     esp32Status: Esp32Status | null;
     esp32AutoConnect: boolean;
   }>) => void;
+  setMicSettings: (patch: Partial<{
+    micReferenceA4Hz: number;
+    micSensitivity: number;
+    micSelectedDeviceId: string | null;
+  }>) => void;
+  setMicRuntimeState: (patch: Partial<{
+    micState: AcousticMicState;
+    micError: string | null;
+    micAutoMutedAudio: boolean;
+  }>) => void;
   announce: (msg: string) => void;
 }
 
@@ -180,6 +201,9 @@ export const useAppStore = create<AppState>()(
       audioMuted: false,
       midiOutEnabled: false,
       simulatedBrightnessPct: 35,
+      micReferenceA4Hz: 440,
+      micSensitivity: 0.55,
+      micSelectedDeviceId: null,
 
       isPlaying: false,
       isWaiting: false,
@@ -206,6 +230,10 @@ export const useAppStore = create<AppState>()(
       esp32Error: null,
       esp32Status: null,
       esp32AutoConnect: false,
+
+      micState: 'idle',
+      micError: null,
+      micAutoMutedAudio: false,
 
       bootstrap: async () => {
         try {
@@ -371,6 +399,20 @@ export const useAppStore = create<AppState>()(
       setMidiStatus: (patch) => set((state) => ({ ...state, ...patch })),
       setSoundFontStatus: (soundFontStatus) => set({ soundFontStatus }),
       setEsp32State: (patch) => set((state) => ({ ...state, ...patch })),
+      setMicSettings: (patch) =>
+        set((state) => ({
+          ...state,
+          ...patch,
+          micReferenceA4Hz:
+            patch.micReferenceA4Hz !== undefined
+              ? Math.max(436, Math.min(446, patch.micReferenceA4Hz))
+              : state.micReferenceA4Hz,
+          micSensitivity:
+            patch.micSensitivity !== undefined
+              ? Math.max(0, Math.min(1, patch.micSensitivity))
+              : state.micSensitivity,
+        })),
+      setMicRuntimeState: (patch) => set((state) => ({ ...state, ...patch })),
       announce: (announcement) => set({ announcement }),
     }),
     {
@@ -394,6 +436,9 @@ export const useAppStore = create<AppState>()(
         midiOutEnabled: state.midiOutEnabled,
         simulatedBrightnessPct: state.simulatedBrightnessPct,
         esp32AutoConnect: state.esp32AutoConnect,
+        micReferenceA4Hz: state.micReferenceA4Hz,
+        micSensitivity: state.micSensitivity,
+        micSelectedDeviceId: state.micSelectedDeviceId,
       }),
     },
   ),

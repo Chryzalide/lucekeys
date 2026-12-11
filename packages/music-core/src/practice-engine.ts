@@ -10,6 +10,7 @@ export interface PracticeEngineConfig {
   tempoPct: number;
   chordWindowMs: number;
   earlyHitToleranceMs: number;
+  acousticMode: boolean;
   loopEnabled: boolean;
   loopStartMs: number;
   loopEndMs: number;
@@ -58,6 +59,7 @@ export class PracticeEngine {
     tempoPct: 100,
     chordWindowMs: 60,
     earlyHitToleranceMs: 150,
+    acousticMode: false,
     loopEnabled: false,
     loopStartMs: 0,
     loopEndMs: 0,
@@ -317,6 +319,81 @@ export class PracticeEngine {
     return active;
   }
 
+  public getMonitoringNotes(): { expected: number[]; lookahead: number[] } {
+    if (!this.view || this.config.mode === 'free' || !this.isPlaying) {
+      return { expected: [], lookahead: [] };
+    }
+
+    const expected: number[] = [];
+    const expectedSet = new Set<number>();
+    const lookahead: number[] = [];
+    const lookaheadSet = new Set<number>();
+
+    if (this.config.mode === 'wait-for-me') {
+      const anchor = this.targetNotes[this.cursorIndex];
+      if (!anchor) {
+        return { expected, lookahead };
+      }
+
+      const groupCap = anchor.startMs + this.config.chordWindowMs;
+      const horizonMs = this.currentTimeMs + this.config.earlyHitToleranceMs;
+      const isCurrentReady = this.isWaiting || anchor.startMs <= horizonMs;
+
+      let idx = this.cursorIndex;
+      if (isCurrentReady) {
+        for (; idx < this.targetNotes.length; idx++) {
+          const n = this.targetNotes[idx]!;
+          if (n.startMs > groupCap) break;
+          if (!this.acknowledgedNoteIds.has(n.id) && !expectedSet.has(n.midi)) {
+            expectedSet.add(n.midi);
+            expected.push(n.midi);
+          }
+        }
+      }
+
+      const refMs = Math.max(this.currentTimeMs, anchor.startMs);
+      while (idx < this.targetNotes.length && this.acknowledgedNoteIds.has(this.targetNotes[idx]!.id)) {
+        idx++;
+      }
+      const nextAnchor = this.targetNotes[idx];
+      if (nextAnchor && nextAnchor.startMs <= refMs + 1500) {
+        const nextCap = nextAnchor.startMs + this.config.chordWindowMs;
+        for (let j = idx; j < this.targetNotes.length; j++) {
+          const n = this.targetNotes[j]!;
+          if (n.startMs > nextCap) break;
+          if (!this.acknowledgedNoteIds.has(n.id) && !expectedSet.has(n.midi) && !lookaheadSet.has(n.midi)) {
+            lookaheadSet.add(n.midi);
+            lookahead.push(n.midi);
+          }
+        }
+      }
+
+      return { expected, lookahead };
+    }
+
+    // Mode play-along
+    const minWindow = this.config.acousticMode ? this.currentTimeMs - 260 : this.currentTimeMs - 220;
+    const maxWindow = this.config.acousticMode ? this.currentTimeMs + 280 : this.currentTimeMs + 220;
+    const lookaheadCap = this.currentTimeMs + 1500;
+
+    for (let i = this.cursorIndex; i < this.targetNotes.length; i++) {
+      const n = this.targetNotes[i]!;
+      if (n.startMs > lookaheadCap) break;
+      if (this.acknowledgedNoteIds.has(n.id)) continue;
+      if (n.startMs >= minWindow && n.startMs <= maxWindow) {
+        if (!expectedSet.has(n.midi)) {
+          expectedSet.add(n.midi);
+          expected.push(n.midi);
+        }
+      } else if (n.startMs > maxWindow && !expectedSet.has(n.midi) && !lookaheadSet.has(n.midi)) {
+        lookaheadSet.add(n.midi);
+        lookahead.push(n.midi);
+      }
+    }
+
+    return { expected, lookahead };
+  }
+
   public handleUserNoteOn(midi: number, velocity = 90): UserNoteResult {
     this.userPressedNotes.set(midi, velocity);
 
@@ -368,15 +445,19 @@ export class PracticeEngine {
         return { matched: true, wrong: false, matchedNote: matched };
       }
 
+      if (this.config.acousticMode) {
+        return { matched: false, wrong: false };
+      }
+
       this.misses++;
       this.streak = 0;
       this.wrongNotesActive.add(midi);
       return { matched: false, wrong: true };
     }
 
-    // Mode play-along : tolérance ±220 ms autour du curseur courant
-    const minWindow = this.currentTimeMs - 220;
-    const maxWindow = this.currentTimeMs + 220;
+    // Mode play-along : tolérance ±220 ms (élargie en mode micro acoustique)
+    const minWindow = this.config.acousticMode ? this.currentTimeMs - 260 : this.currentTimeMs - 220;
+    const maxWindow = this.config.acousticMode ? this.currentTimeMs + 280 : this.currentTimeMs + 220;
     let matched: AdaptedNote | undefined;
 
     for (let i = this.cursorIndex; i < this.targetNotes.length; i++) {
@@ -399,6 +480,10 @@ export class PracticeEngine {
       this.streak++;
       if (this.streak > this.bestStreak) this.bestStreak = this.streak;
       return { matched: true, wrong: false, matchedNote: matched };
+    }
+
+    if (this.config.acousticMode) {
+      return { matched: false, wrong: false };
     }
 
     this.misses++;

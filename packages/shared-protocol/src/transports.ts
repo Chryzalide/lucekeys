@@ -18,8 +18,34 @@ export interface MidiDeviceInfo {
   state: 'connected' | 'disconnected';
 }
 
+export type MidiTransportKind = 'webmidi' | 'esp32-ws' | 'virtual' | 'audio-mic';
+
+export type AcousticMicState = 'idle' | 'starting' | 'active' | 'error';
+
+export interface AcousticMicConfig {
+  referenceA4Hz: number;
+  toleranceCents: number;
+  sensitivity: number;
+  refractoryMs: number;
+}
+
+export interface AcousticDetectedPitch {
+  midi: number;
+  frequencyHz: number;
+  centsOffset: number;
+  confidence: number;
+}
+
+export interface AcousticMicTelemetry {
+  inputLevel: number;
+  rmsDb: number;
+  dominantPitch: AcousticDetectedPitch | null;
+  activeNotes: number[];
+  sampleRate: number;
+}
+
 export interface IMidiTransport {
-  readonly kind: 'webmidi' | 'esp32-ws' | 'virtual';
+  readonly kind: MidiTransportKind;
   isSupported(): boolean;
   init(): Promise<void>;
   listInputs(): MidiDeviceInfo[];

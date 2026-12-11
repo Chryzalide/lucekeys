@@ -5,3 +5,4 @@ export * from './parsers/index.js';
 export * from './exporters/midi.js';
 export * from './practice-engine.js';
 export * from './demo-songs.js';
+export * from './acoustic-detector.js';

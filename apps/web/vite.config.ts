@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'worklets/mic-capture-processor.js'],
       manifest: {
         name: 'LuceKeys',
         short_name: 'LuceKeys',

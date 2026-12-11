@@ -414,7 +414,9 @@ function drawStage(
     ctx.font = '500 14px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(
-      `Mode Libre réactif (${state.freeEffect}) — Jouez sur votre piano ou le clavier virtuel`,
+      state.micState === 'active'
+        ? 'Mode Libre (Micro acoustique V1 — notes simples) — Jouez sur votre piano'
+        : `Mode Libre réactif (${state.freeEffect}) — Jouez sur votre piano ou le clavier virtuel`,
       width / 2,
       cascadeHeight / 2,
     );

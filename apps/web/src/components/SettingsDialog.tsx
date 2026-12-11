@@ -14,10 +14,11 @@ import {
   useAppStore,
   type NoteLabelMode,
 } from '../store/useAppStore.js';
+import { AcousticMicPanel } from './AcousticMicPanel.js';
 import { Esp32AdminPanel } from './Esp32AdminPanel.js';
 import { ModalDialog } from './ModalDialog.js';
 
-export type SettingsTab = 'midi' | 'esp32' | 'smartfit' | 'audio';
+export type SettingsTab = 'midi' | 'mic' | 'esp32' | 'smartfit' | 'audio';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -27,6 +28,7 @@ interface SettingsDialogProps {
 
 const TABS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'midi', label: 'MIDI & Matériel' },
+  { id: 'mic', label: 'Micro (Acoustique)' },
   { id: 'esp32', label: 'ESP32 & OTA' },
   { id: 'smartfit', label: 'Smart Fit (61t)' },
   { id: 'audio', label: 'Audio & LEDs' },
@@ -104,7 +106,7 @@ export function SettingsDialog({ open, onClose, initialTab = 'midi' }: SettingsD
           role="tablist"
           aria-label="Catégories de réglages"
           onKeyDown={handleTabKeyDown}
-          className="flex gap-1.5 rounded-xl bg-slate-900 p-1 ring-1 ring-slate-800"
+          className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-1 ring-1 ring-slate-800"
         >
           {TABS.map((tab) => {
             const selected = tab.id === activeTab;
@@ -246,7 +248,14 @@ export function SettingsDialog({ open, onClose, initialTab = 'midi' }: SettingsD
           </div>
         )}
 
-        {/* ONGLET 2 : ESP32 & OTA */}
+        {/* ONGLET 2 : MICRO PIANO ACOUSTIQUE */}
+        {activeTab === 'mic' && (
+          <div id="panel-mic" role="tabpanel" aria-labelledby="tab-mic">
+            <AcousticMicPanel />
+          </div>
+        )}
+
+        {/* ONGLET 3 : ESP32 & OTA */}
         {activeTab === 'esp32' && (
           <div id="panel-esp32" role="tabpanel" aria-labelledby="tab-esp32">
             <Esp32AdminPanel />

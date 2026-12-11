@@ -10,6 +10,7 @@ import { TransportControls } from './components/TransportControls.js';
 import { sharedPlaybackController } from './engine/playbackController.js';
 import { normalizeEsp32Host } from './hardware/esp32Client.js';
 import { sharedEsp32LedSink } from './hardware/esp32LedSink.js';
+import { sharedAcousticMicTransport } from './midi/acousticMicTransport.js';
 import { attachComputerKeyboardPiano } from './midi/computerKeyboardInput.js';
 import { sharedWebMidiTransport } from './midi/webMidiTransport.js';
 import { selectActiveProfile, useAppStore } from './store/useAppStore.js';
@@ -26,6 +27,8 @@ export function App() {
   const setMidiStatus = useAppStore((s) => s.setMidiStatus);
   const setSoundFontStatus = useAppStore((s) => s.setSoundFontStatus);
   const setEsp32State = useAppStore((s) => s.setEsp32State);
+  const setMicRuntimeState = useAppStore((s) => s.setMicRuntimeState);
+  const setAudioSettings = useAppStore((s) => s.setAudioSettings);
 
   useEffect(() => {
     void bootstrap();
@@ -41,6 +44,32 @@ export function App() {
 
     const unsubAudio = sharedAudioEngine.onStatusChange((st) => {
       setSoundFontStatus(st);
+    });
+
+    // Mode 3 : Micro Piano Acoustique (ADR 0003)
+    const unsubMicEvents = sharedAcousticMicTransport.onMidiEvent((ev) => {
+      if (ev.type === 'noteOn') {
+        sharedPlaybackController.handleNoteOn(ev.note, ev.velocity, false);
+      } else if (ev.type === 'noteOff') {
+        sharedPlaybackController.handleNoteOff(ev.note, false);
+      }
+    });
+
+    const unsubMicState = sharedAcousticMicTransport.onStateChange((snap) => {
+      const store = useAppStore.getState();
+      if (snap.state === 'idle' && store.micAutoMutedAudio) {
+        setAudioSettings({ audioMuted: false });
+        setMicRuntimeState({
+          micState: snap.state,
+          micError: snap.error,
+          micAutoMutedAudio: false,
+        });
+      } else {
+        setMicRuntimeState({
+          micState: snap.state,
+          micError: snap.error,
+        });
+      }
     });
 
     // Connexion clavier PC (Mode 0 sans piano)
@@ -87,11 +116,14 @@ export function App() {
       unregisterEsp32Sink();
       unsubEsp32();
       unsubAudio();
+      unsubMicEvents();
+      unsubMicState();
+      sharedAcousticMicTransport.stop();
       detachKeys();
       unsubMidiEvents();
       unsubMidiDevices();
     };
-  }, [bootstrap, setEsp32State, setMidiStatus, setSoundFontStatus]);
+  }, [bootstrap, setAudioSettings, setEsp32State, setMicRuntimeState, setMidiStatus, setSoundFontStatus]);
 
   useEffect(() => {
     if (!initialized || !esp32AutoConnect) return;
@@ -113,6 +145,7 @@ export function App() {
       <TopBar
         onOpenLibrary={() => setLibraryOpen(true)}
         onOpenSettings={() => openSettingsTab('midi')}
+        onOpenMicSettings={() => openSettingsTab('mic')}
         onOpenEsp32Settings={() => openSettingsTab('esp32')}
       />
 

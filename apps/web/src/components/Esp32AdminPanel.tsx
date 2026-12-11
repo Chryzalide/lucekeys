@@ -229,9 +229,18 @@ export function Esp32AdminPanel() {
             />
           </div>
           <div>
-            <label htmlFor="esp32-ip" className="mb-1 block text-xs font-medium text-slate-300">
-              IP locale de secours (prioritaire si remplie)
-            </label>
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label htmlFor="esp32-ip" className="block text-xs font-medium text-slate-300">
+                IP locale de secours (prioritaire si remplie)
+              </label>
+              <button
+                type="button"
+                onClick={() => setFallbackIp('192.168.4.1')}
+                className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
+              >
+                Mode nomade (192.168.4.1)
+              </button>
+            </div>
             <input
               id="esp32-ip"
               type="text"
